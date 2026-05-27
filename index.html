@@ -112,22 +112,43 @@
             margin-top: 15px;
         }
         
+        .exercise-section {
+            background: #f7fafc;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            border-left: 4px solid #667eea;
+        }
+
+        .exercise-section-header {
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+        
         .set-input {
             display: grid;
-            grid-template-columns: 1fr 1fr 60px;
+            grid-template-columns: 1fr 1fr;
             gap: 10px;
             margin-bottom: 10px;
-            align-items: center;
+            align-items: start;
+        }
+        
+        .set-input-wrapper {
+            position: relative;
+        }
+
+        .set-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #718096;
+            margin-bottom: 3px;
         }
         
         .set-input input {
             padding: 10px;
-        }
-        
-        .set-input span {
-            font-size: 14px;
-            font-weight: 600;
-            color: #667eea;
+            width: 100%;
         }
         
         .btn {
@@ -646,6 +667,27 @@
             renderWorkoutForms();
         }
 
+        function getPreviousExerciseData(day, exerciseName) {
+            const workouts = JSON.parse(localStorage.getItem('workouts') || '[]');
+            const today = new Date().toDateString();
+            
+            const relevantWorkouts = workouts.filter(w => {
+                const workoutDate = new Date(w.date).toDateString();
+                return w.day === day && workoutDate !== today;
+            });
+            
+            relevantWorkouts.sort((a, b) => new Date(b.date) - new Date(a.date));
+            
+            for (const workout of relevantWorkouts) {
+                const exercise = workout.exercises.find(ex => ex.exercise === exerciseName);
+                if (exercise) {
+                    return exercise.sets;
+                }
+            }
+            
+            return null;
+        }
+
         function renderDaySelector() {
             const config = getConfig();
             const selector = document.getElementById('day-selector');
@@ -680,15 +722,7 @@
                         <div id="${workout.id}" class="exercise-form">
                             <h3 style="margin-bottom: 15px;">${workout.name}</h3>
                             <div id="previous-${workout.id}" class="previous-workout" style="display: none;"></div>
-                            <div class="form-group">
-                                <label>Exercise</label>
-                                <select id="exercise-${workout.id}" onchange="updateSets('${workout.id}')">
-                                    <option value="">Select exercise...</option>
-                                    ${workout.exercises.map(ex => `<option value="${ex.name}" data-sets="${ex.sets}">${ex.name} (${ex.sets} sets)</option>`).join('')}
-                                </select>
-                            </div>
-                            <div id="sets-${workout.id}" class="sets-container"></div>
-                            <button class="btn btn-primary" onclick="logExercise('${workout.id}')">Log Exercise</button>
+                            <div id="exercises-${workout.id}" class="sets-container"></div>
                             <button class="btn btn-secondary" onclick="finishWorkout('${workout.id}')">Finish Workout</button>
                         </div>
                     `;
@@ -750,7 +784,55 @@
             
             if (day !== 'rest') {
                 loadPreviousWorkout(day);
+                renderAllExercises(day);
             }
+        }
+
+        function renderAllExercises(day) {
+            const config = getConfig();
+            const workout = config.workouts.find(w => w.id === day);
+            if (!workout) return;
+
+            const container = document.getElementById(`exercises-${day}`);
+            let html = '';
+
+            workout.exercises.forEach((exercise, exIndex) => {
+                const previousSets = getPreviousExerciseData(day, exercise.name);
+                
+                html += `
+                    <div class="exercise-section">
+                        <div class="exercise-section-header">${exercise.name}</div>
+                `;
+
+                for (let i = 1; i <= exercise.sets; i++) {
+                    const prevWeight = previousSets && previousSets[i-1] ? previousSets[i-1].weight : '';
+                    const prevReps = previousSets && previousSets[i-1] ? previousSets[i-1].reps : '';
+                    
+                    html += `
+                        <div class="set-input">
+                            <div class="set-input-wrapper">
+                                <div class="set-label">Set ${i} - Weight (kg)</div>
+                                <input type="number" 
+                                       placeholder="${prevWeight ? 'Previous: ' + prevWeight + 'kg' : 'Weight (kg)'}" 
+                                       id="weight-${day}-${exIndex}-${i}" 
+                                       step="0.25"
+                                       value="${prevWeight}">
+                            </div>
+                            <div class="set-input-wrapper">
+                                <div class="set-label">Set ${i} - Reps</div>
+                                <input type="number" 
+                                       placeholder="${prevReps ? 'Previous: ' + prevReps + ' reps' : 'Reps'}" 
+                                       id="reps-${day}-${exIndex}-${i}"
+                                       value="${prevReps}">
+                            </div>
+                        </div>
+                    `;
+                }
+
+                html += `</div>`;
+            });
+
+            container.innerHTML = html;
         }
 
         function loadPreviousWorkout(day) {
@@ -768,7 +850,7 @@
                 lastWorkout.exercises.forEach(ex => {
                     html += `
                         <div class="previous-exercise">
-                            <div class="previous-exercise-name">${ex.name}</div>
+                            <div class="previous-exercise-name">${ex.exercise}</div>
                             ${ex.sets.map((set, i) => `<div class="previous-set">Set ${i+1}: ${set.weight}kg × ${set.reps} reps</div>`).join('')}
                         </div>
                     `;
@@ -780,95 +862,55 @@
                 container.style.display = 'none';
             }
         }
-
-        function updateSets(day) {
-            const select = document.getElementById(`exercise-${day}`);
-            const selectedOption = select.options[select.selectedIndex];
-            const exercise = select.value;
-            const setsContainer = document.getElementById(`sets-${day}`);
-            
-            if (!exercise) {
-                setsContainer.innerHTML = '';
-                return;
-            }
-            
-            const numSets = parseInt(selectedOption.getAttribute('data-sets')) || 3;
-            let html = '';
-            
-            for (let i = 1; i <= numSets; i++) {
-                html += `
-                    <div class="set-input">
-                        <input type="number" placeholder="Weight (kg)" id="weight-${day}-${i}" step="0.25">
-                        <input type="number" placeholder="Reps" id="reps-${day}-${i}">
-                        <span>Set ${i}</span>
-                    </div>
-                `;
-            }
-            
-            setsContainer.innerHTML = html;
-        }
-        
-        function logExercise(day) {
-            const select = document.getElementById(`exercise-${day}`);
-            const selectedOption = select.options[select.selectedIndex];
-            const exercise = select.value;
-            
-            if (!exercise) {
-                alert('Please select an exercise');
-                return;
-            }
-            
-            const numSets = parseInt(selectedOption.getAttribute('data-sets')) || 3;
-            const sets = [];
-            
-            for (let i = 1; i <= numSets; i++) {
-                const weight = document.getElementById(`weight-${day}-${i}`).value;
-                const reps = document.getElementById(`reps-${day}-${i}`).value;
-                
-                if (weight && reps) {
-                    sets.push({ weight: parseFloat(weight), reps: parseInt(reps) });
-                }
-            }
-            
-            if (sets.length === 0) {
-                alert('Please enter at least one set');
-                return;
-            }
-            
-            currentWorkout.push({
-                exercise: exercise,
-                sets: sets
-            });
-            
-            select.value = '';
-            document.getElementById(`sets-${day}`).innerHTML = '';
-            
-            alert(`${exercise} logged! ${sets.length} sets recorded.`);
-        }
         
         function finishWorkout(day) {
-            if (currentWorkout.length === 0) {
-                alert('Please log at least one exercise');
+            const config = getConfig();
+            const workout = config.workouts.find(w => w.id === day);
+            if (!workout) return;
+
+            const exercises = [];
+            
+            workout.exercises.forEach((exercise, exIndex) => {
+                const sets = [];
+                
+                for (let i = 1; i <= exercise.sets; i++) {
+                    const weightInput = document.getElementById(`weight-${day}-${exIndex}-${i}`);
+                    const repsInput = document.getElementById(`reps-${day}-${exIndex}-${i}`);
+                    
+                    if (weightInput && repsInput && weightInput.value && repsInput.value) {
+                        sets.push({
+                            weight: parseFloat(weightInput.value),
+                            reps: parseInt(repsInput.value)
+                        });
+                    }
+                }
+                
+                if (sets.length > 0) {
+                    exercises.push({
+                        exercise: exercise.name,
+                        sets: sets
+                    });
+                }
+            });
+
+            if (exercises.length === 0) {
+                alert('Please log at least one exercise with at least one set');
                 return;
             }
             
             const workoutData = {
                 date: new Date().toISOString(),
                 day: day,
-                exercises: currentWorkout
+                exercises: exercises
             };
             
             saveWorkout(workoutData);
-            currentWorkout = [];
-            
-            const select = document.getElementById(`exercise-${day}`);
-            select.value = '';
-            document.getElementById(`sets-${day}`).innerHTML = '';
             
             alert('Workout completed! Great job! 💪');
             loadHistory();
             updateStats();
             loadPreviousWorkout(day);
+            renderAllExercises(day);
         }
         
         function logRestDay() {
@@ -951,7 +993,6 @@
             editingWorkoutIndex = index;
             
             const config = getConfig();
-            const workoutDay = config.workouts.find(w => w.id === workout.day);
             
             const modal = document.getElementById('edit-modal');
             const form = document.getElementById('edit-form');
@@ -982,9 +1023,8 @@
                         </div>
                         ${ex.sets.map((set, setIndex) => `
                             <div class="set-input" style="margin-bottom: 8px;">
-                                <input type="number" value="${set.weight}" id="edit-weight-${exIndex}-${setIndex}" step="0.25">
-                                <input type="number" value="${set.reps}" id="edit-reps-${exIndex}-${setIndex}">
-                                <span>Set ${setIndex + 1}</span>
+                                <input type="number" value="${set.weight}" id="edit-weight-${exIndex}-${setIndex}" step="0.25" placeholder="Weight (kg)">
+                                <input type="number" value="${set.reps}" id="edit-reps-${exIndex}-${setIndex}" placeholder="Reps">
                             </div>
                         `).join('')}
                     </div>
