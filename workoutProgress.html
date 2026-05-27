@@ -1,0 +1,1256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Workout Tracker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        .day-selector {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .day-btn {
+            padding: 12px;
+            border: 2px solid #667eea;
+            background: white;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .day-btn:hover {
+            background: #f0f0f0;
+        }
+        
+        .day-btn.active {
+            background: #667eea;
+            color: white;
+        }
+        
+        .exercise-form {
+            display: none;
+        }
+        
+        .exercise-form.active {
+            display: block;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        select, input, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border 0.3s;
+            font-family: inherit;
+        }
+        
+        textarea {
+            resize: vertical;
+            min-height: 60px;
+        }
+        
+        select:focus, input:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .sets-container {
+            margin-top: 15px;
+        }
+        
+        .set-input {
+            display: grid;
+            grid-template-columns: 1fr 1fr 60px;
+            gap: 10px;
+            margin-bottom: 10px;
+            align-items: center;
+        }
+        
+        .set-input input {
+            padding: 10px;
+        }
+        
+        .set-input span {
+            font-size: 14px;
+            font-weight: 600;
+            color: #667eea;
+        }
+        
+        .btn {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 10px;
+        }
+        
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-secondary {
+            background: #48bb78;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background: #38a169;
+        }
+        
+        .btn-danger {
+            background: #f56565;
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            background: #e53e3e;
+        }
+
+        .btn-warning {
+            background: #ed8936;
+            color: white;
+        }
+
+        .btn-warning:hover {
+            background: #dd6b20;
+        }
+        
+        .history {
+            margin-top: 20px;
+        }
+        
+        .history h3 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+        
+        .workout-entry {
+            background: #f7fafc;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .workout-entry-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .workout-date {
+            font-weight: 600;
+            color: #667eea;
+        }
+        
+        .delete-btn {
+            background: #fc8181;
+            color: white;
+            border: none;
+            padding: 5px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .edit-btn {
+            background: #ed8936;
+            color: white;
+            border: none;
+            padding: 5px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-right: 5px;
+        }
+        
+        .exercise-name {
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: #2d3748;
+        }
+        
+        .set-info {
+            font-size: 14px;
+            color: #4a5568;
+            margin-left: 10px;
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .tab-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            background: #e0e0e0;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .tab-btn.active {
+            background: #667eea;
+            color: white;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .stat-card {
+            background: #f7fafc;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+        
+        .stat-label {
+            font-size: 12px;
+            color: #718096;
+            text-transform: uppercase;
+        }
+        
+        .export-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .previous-workout {
+            background: #edf2f7;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border-left: 4px solid #48bb78;
+        }
+
+        .previous-workout h4 {
+            color: #2d3748;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+
+        .previous-exercise {
+            margin-bottom: 10px;
+        }
+
+        .previous-exercise-name {
+            font-weight: 600;
+            color: #2d3748;
+            font-size: 14px;
+        }
+
+        .previous-set {
+            font-size: 13px;
+            color: #4a5568;
+            margin-left: 10px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            overflow-y: auto;
+        }
+
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            max-width: 500px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-header h3 {
+            margin: 0;
+            color: #2d3748;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #718096;
+        }
+
+        .exercise-list {
+            margin-top: 20px;
+        }
+
+        .exercise-item {
+            background: #f7fafc;
+            padding: 10px 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .exercise-item-name {
+            font-weight: 600;
+            color: #2d3748;
+        }
+
+        .exercise-item-sets {
+            font-size: 14px;
+            color: #718096;
+        }
+
+        .exercise-actions {
+            display: flex;
+            gap: 5px;
+        }
+
+        .small-btn {
+            padding: 5px 10px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .add-exercise-form {
+            background: #edf2f7;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .input-group input {
+            flex: 1;
+        }
+
+        .workout-config-item {
+            background: #f7fafc;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+
+        .workout-config-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .workout-config-name {
+            font-weight: 600;
+            color: #2d3748;
+            font-size: 16px;
+        }
+
+        .no-data {
+            text-align: center;
+            color: #718096;
+            padding: 40px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>💪 Workout Tracker</h1>
+            <p>Track your progress, stay consistent</p>
+        </div>
+        
+        <div class="card">
+            <div class="tabs">
+                <button class="tab-btn active" onclick="switchTab('log')">Log Workout</button>
+                <button class="tab-btn" onclick="switchTab('history')">History</button>
+                <button class="tab-btn" onclick="switchTab('config')">Config</button>
+                <button class="tab-btn" onclick="switchTab('stats')">Stats</button>
+            </div>
+            
+            <!-- LOG WORKOUT TAB -->
+            <div id="log-tab" class="tab-content active">
+                <div class="day-selector" id="day-selector"></div>
+                
+                <div id="workout-forms"></div>
+            </div>
+            
+            <!-- HISTORY TAB -->
+            <div id="history-tab" class="tab-content">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                    <h3>Workout History</h3>
+                    <button class="delete-btn" onclick="clearAllHistory()" style="padding: 8px 15px;">Clear All</button>
+                </div>
+                <div id="workout-history"></div>
+            </div>
+
+            <!-- CONFIG TAB -->
+            <div id="config-tab" class="tab-content">
+                <h3 style="margin-bottom: 15px;">Workout Configuration</h3>
+                <p style="color: #718096; margin-bottom: 20px; font-size: 14px;">Customize your workout days and exercises</p>
+                <div id="workout-config"></div>
+                <button class="btn btn-primary" onclick="addNewWorkoutDay()">+ Add New Workout Day</button>
+            </div>
+            
+            <!-- STATS TAB -->
+            <div id="stats-tab" class="tab-content">
+                <h3 style="margin-bottom: 15px;">Your Statistics</h3>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value" id="total-workouts">0</div>
+                        <div class="stat-label">Total Workouts</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="this-week">0</div>
+                        <div class="stat-label">This Week</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="current-streak">0</div>
+                        <div class="stat-label">Day Streak</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="total-sets">0</div>
+                        <div class="stat-label">Total Sets</div>
+                    </div>
+                </div>
+                <div class="export-buttons">
+                    <button class="btn btn-primary" onclick="exportData()">Export Data</button>
+                    <button class="btn btn-secondary" onclick="importData()">Import Data</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Workout Modal -->
+    <div id="edit-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Edit Workout</h3>
+                <button class="close-btn" onclick="closeEditModal()">&times;</button>
+            </div>
+            <div id="edit-form"></div>
+        </div>
+    </div>
+    
+    <script>
+        let currentWorkout = [];
+        let currentDay = null;
+        let editingWorkoutIndex = null;
+        
+        const defaultConfig = {
+            workouts: [
+                {
+                    id: 'day1',
+                    name: 'Day 1: Upper',
+                    exercises: [
+                        { name: 'Bench press', sets: 4 },
+                        { name: 'Barbell row', sets: 4 },
+                        { name: 'Overhead barbell press', sets: 3 },
+                        { name: 'Lat pull down', sets: 3 },
+                        { name: 'Lateral raises', sets: 3 },
+                        { name: 'Biceps', sets: 3 },
+                        { name: 'Triceps', sets: 3 },
+                        { name: 'Wrist curls', sets: 3 }
+                    ]
+                },
+                {
+                    id: 'day2',
+                    name: 'Day 2: Lower',
+                    exercises: [
+                        { name: 'Deadlift', sets: 4 },
+                        { name: 'Leg press', sets: 4 },
+                        { name: 'Hamstring curl machine', sets: 3 },
+                        { name: 'Quads machine', sets: 3 },
+                        { name: 'Calf raises', sets: 4 },
+                        { name: 'Sit-ups', sets: 4 },
+                        { name: 'Side abs machine', sets: 3 }
+                    ]
+                },
+                {
+                    id: 'day3',
+                    name: 'Day 3: Push',
+                    exercises: [
+                        { name: 'Bench press', sets: 4 },
+                        { name: 'Incline chest press', sets: 3 },
+                        { name: 'Overhead press (dumbbell)', sets: 3 },
+                        { name: 'Chest dips', sets: 3 },
+                        { name: 'Lateral raises', sets: 4 },
+                        { name: 'Triceps', sets: 4 },
+                        { name: 'Triceps overhead extension', sets: 3 }
+                    ]
+                },
+                {
+                    id: 'day4',
+                    name: 'Day 4: Pull',
+                    exercises: [
+                        { name: 'Lat pull down', sets: 4 },
+                        { name: 'One arm dumbbell row', sets: 3 },
+                        { name: 'Horizontal pull', sets: 4 },
+                        { name: 'Barbell row', sets: 3 },
+                        { name: 'Rear delts', sets: 5 },
+                        { name: 'Hammer curls', sets: 3 },
+                        { name: 'Biceps', sets: 4 },
+                        { name: 'Deadhang', sets: 1 }
+                    ]
+                },
+                {
+                    id: 'day5',
+                    name: 'Day 5: Legs',
+                    exercises: [
+                        { name: 'Squats', sets: 4 },
+                        { name: 'Leg press', sets: 4 },
+                        { name: 'Hamstring curl machine', sets: 4 },
+                        { name: 'Quads machine', sets: 4 },
+                        { name: 'Calf raises', sets: 4 },
+                        { name: 'Sit-ups', sets: 4 },
+                        { name: 'Side abs machine', sets: 3 }
+                    ]
+                },
+                {
+                    id: 'rest',
+                    name: 'Rest Day',
+                    exercises: []
+                }
+            ]
+        };
+
+        function initializeConfig() {
+            let config = JSON.parse(localStorage.getItem('workoutConfig'));
+            if (!config) {
+                config = defaultConfig;
+                localStorage.setItem('workoutConfig', JSON.stringify(config));
+            }
+            return config;
+        }
+
+        function getConfig() {
+            return JSON.parse(localStorage.getItem('workoutConfig')) || defaultConfig;
+        }
+
+        function saveConfig(config) {
+            localStorage.setItem('workoutConfig', JSON.stringify(config));
+            renderWorkoutForms();
+        }
+
+        function renderDaySelector() {
+            const config = getConfig();
+            const selector = document.getElementById('day-selector');
+            
+            let html = '';
+            config.workouts.forEach(workout => {
+                html += `<button class="day-btn" onclick="selectDay('${workout.id}')">${workout.name}</button>`;
+            });
+            
+            selector.innerHTML = html;
+        }
+
+        function renderWorkoutForms() {
+            const config = getConfig();
+            const container = document.getElementById('workout-forms');
+            
+            let html = '';
+            config.workouts.forEach(workout => {
+                if (workout.id === 'rest') {
+                    html += `
+                        <div id="${workout.id}" class="exercise-form">
+                            <h3 style="margin-bottom: 15px;">${workout.name}</h3>
+                            <p style="text-align: center; color: #718096; padding: 40px 0;">
+                                Recovery is just as important as training! <br><br>
+                                Enjoy your rest day 😊
+                            </p>
+                            <button class="btn btn-secondary" onclick="logRestDay()">Log Rest Day</button>
+                        </div>
+                    `;
+                } else {
+                    html += `
+                        <div id="${workout.id}" class="exercise-form">
+                            <h3 style="margin-bottom: 15px;">${workout.name}</h3>
+                            <div id="previous-${workout.id}" class="previous-workout" style="display: none;"></div>
+                            <div class="form-group">
+                                <label>Exercise</label>
+                                <select id="exercise-${workout.id}" onchange="updateSets('${workout.id}')">
+                                    <option value="">Select exercise...</option>
+                                    ${workout.exercises.map(ex => `<option value="${ex.name}" data-sets="${ex.sets}">${ex.name} (${ex.sets} sets)</option>`).join('')}
+                                </select>
+                            </div>
+                            <div id="sets-${workout.id}" class="sets-container"></div>
+                            <button class="btn btn-primary" onclick="logExercise('${workout.id}')">Log Exercise</button>
+                            <button class="btn btn-secondary" onclick="finishWorkout('${workout.id}')">Finish Workout</button>
+                        </div>
+                    `;
+                }
+            });
+            
+            container.innerHTML = html;
+        }
+
+        function renderWorkoutConfig() {
+            const config = getConfig();
+            const container = document.getElementById('workout-config');
+            
+            let html = '';
+            config.workouts.forEach((workout, index) => {
+                html += `
+                    <div class="workout-config-item">
+                        <div class="workout-config-header">
+                            <input type="text" value="${workout.name}" onchange="updateWorkoutName(${index}, this.value)" style="flex: 1; margin-right: 10px;">
+                            <button class="delete-btn" onclick="deleteWorkoutDay(${index})">Delete</button>
+                        </div>
+                        <div class="exercise-list">
+                            ${workout.exercises.map((ex, exIndex) => `
+                                <div class="exercise-item">
+                                    <div>
+                                        <div class="exercise-item-name">${ex.name}</div>
+                                        <div class="exercise-item-sets">${ex.sets} sets</div>
+                                    </div>
+                                    <div class="exercise-actions">
+                                        <button class="small-btn btn-warning" onclick="editExercise(${index}, ${exIndex})">Edit</button>
+                                        <button class="small-btn btn-danger" onclick="deleteExercise(${index}, ${exIndex})">Delete</button>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                        <div class="add-exercise-form">
+                            <div class="input-group">
+                                <input type="text" id="new-ex-name-${index}" placeholder="Exercise name">
+                                <input type="number" id="new-ex-sets-${index}" placeholder="Sets" min="1" value="3" style="width: 80px;">
+                            </div>
+                            <button class="btn btn-primary" onclick="addExercise(${index})">+ Add Exercise</button>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+        }
+
+        function selectDay(day) {
+            document.querySelectorAll('.day-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            document.querySelectorAll('.exercise-form').forEach(form => form.classList.remove('active'));
+            document.getElementById(day).classList.add('active');
+            
+            currentDay = day;
+            currentWorkout = [];
+            
+            if (day !== 'rest') {
+                loadPreviousWorkout(day);
+            }
+        }
+
+        function loadPreviousWorkout(day) {
+            const workouts = JSON.parse(localStorage.getItem('workouts') || '[]');
+            const previousWorkouts = workouts.filter(w => w.day === day).sort((a, b) => new Date(b.date) - new Date(a.date));
+            
+            const container = document.getElementById(`previous-${day}`);
+            
+            if (previousWorkouts.length > 0) {
+                const lastWorkout = previousWorkouts[0];
+                const date = new Date(lastWorkout.date);
+                const dateStr = date.toLocaleDateString();
+                
+                let html = `<h4>Last ${day} workout (${dateStr}):</h4>`;
+                lastWorkout.exercises.forEach(ex => {
+                    html += `
+                        <div class="previous-exercise">
+                            <div class="previous-exercise-name">${ex.name}</div>
+                            ${ex.sets.map((set, i) => `<div class="previous-set">Set ${i+1}: ${set.weight}kg × ${set.reps} reps</div>`).join('')}
+                        </div>
+                    `;
+                });
+                
+                container.innerHTML = html;
+                container.style.display = 'block';
+            } else {
+                container.style.display = 'none';
+            }
+        }
+
+        function updateSets(day) {
+            const select = document.getElementById(`exercise-${day}`);
+            const selectedOption = select.options[select.selectedIndex];
+            const exercise = select.value;
+            const setsContainer = document.getElementById(`sets-${day}`);
+            
+            if (!exercise) {
+                setsContainer.innerHTML = '';
+                return;
+            }
+            
+            const numSets = parseInt(selectedOption.getAttribute('data-sets')) || 3;
+            let html = '';
+            
+            for (let i = 1; i <= numSets; i++) {
+                html += `
+                    <div class="set-input">
+                        <input type="number" placeholder="Weight (kg)" id="weight-${day}-${i}" step="0.25">
+                        <input type="number" placeholder="Reps" id="reps-${day}-${i}">
+                        <span>Set ${i}</span>
+                    </div>
+                `;
+            }
+            
+            setsContainer.innerHTML = html;
+        }
+        
+        function logExercise(day) {
+            const select = document.getElementById(`exercise-${day}`);
+            const selectedOption = select.options[select.selectedIndex];
+            const exercise = select.value;
+            
+            if (!exercise) {
+                alert('Please select an exercise');
+                return;
+            }
+            
+            const numSets = parseInt(selectedOption.getAttribute('data-sets')) || 3;
+            const sets = [];
+            
+            for (let i = 1; i <= numSets; i++) {
+                const weight = document.getElementById(`weight-${day}-${i}`).value;
+                const reps = document.getElementById(`reps-${day}-${i}`).value;
+                
+                if (weight && reps) {
+                    sets.push({ weight: parseFloat(weight), reps: parseInt(reps) });
+                }
+            }
+            
+            if (sets.length === 0) {
+                alert('Please enter at least one set');
+                return;
+            }
+            
+            currentWorkout.push({
+                exercise: exercise,
+                sets: sets
+            });
+            
+            select.value = '';
+            document.getElementById(`sets-${day}`).innerHTML = '';
+            
+            alert(`${exercise} logged! ${sets.length} sets recorded.`);
+        }
+        
+        function finishWorkout(day) {
+            if (currentWorkout.length === 0) {
+                alert('Please log at least one exercise');
+                return;
+            }
+            
+            const workoutData = {
+                date: new Date().toISOString(),
+                day: day,
+                exercises: currentWorkout
+            };
+            
+            saveWorkout(workoutData);
+            currentWorkout = [];
+            
+            const select = document.getElementById(`exercise-${day}`);
+            select.value = '';
+            document.getElementById(`sets-${day}`).innerHTML = '';
+            
+            alert('Workout completed! Great job! 💪');
+            loadHistory();
+            updateStats();
+            loadPreviousWorkout(day);
+        }
+        
+        function logRestDay() {
+            const workoutData = {
+                date: new Date().toISOString(),
+                day: 'rest',
+                exercises: []
+            };
+            
+            saveWorkout(workoutData);
+            alert('Rest day logged! Recovery is important! 😊');
+            loadHistory();
+            updateStats();
+        }
+        
+        function saveWorkout(workout) {
+            let workouts = JSON.parse(localStorage.getItem('workouts') || '[]');
+            if (editingWorkoutIndex !== null) {
+                workouts[editingWorkoutIndex] = workout;
+                editingWorkoutIndex = null;
+            } else {
+                workouts.push(workout);
+            }
+            localStorage.setItem('workouts', JSON.stringify(workouts));
+        }
+        
+        function loadHistory() {
+            let workouts = JSON.parse(localStorage.getItem('workouts') || '[]');
+            workouts.sort((a, b) => new Date(b.date) - new Date(a.date));
+            
+            const historyContainer = document.getElementById('workout-history');
+            
+            if (workouts.length === 0) {
+                historyContainer.innerHTML = '<p class="no-data">No workouts logged yet. Start training!</p>';
+                return;
+            }
+            
+            let html = '';
+            workouts.forEach((workout, index) => {
+                const date = new Date(workout.date);
+                const dateStr = date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                const config = getConfig();
+                const workoutDay = config.workouts.find(w => w.id === workout.day);
+                const dayLabel = workoutDay ? workoutDay.name : workout.day;
+                
+                html += `
+                    <div class="workout-entry">
+                        <div class="workout-entry-header">
+                            <div>
+                                <div class="workout-date">${dateStr}</div>
+                                <div style="font-size: 14px; color: #718096;">${dayLabel}</div>
+                            </div>
+                            <div>
+                                <button class="edit-btn" onclick="editWorkout(${index})">Edit</button>
+                                <button class="delete-btn" onclick="deleteWorkout(${index})">Delete</button>
+                            </div>
+                        </div>
+                `;
+                
+                if (workout.day === 'rest') {
+                    html += '<div style="color: #718096;">Rest Day</div>';
+                } else {
+                    workout.exercises.forEach(ex => {
+                        html += `<div class="exercise-name">${ex.exercise}</div>`;
+                        ex.sets.forEach((set, i) => {
+                            html += `<div class="set-info">Set ${i+1}: ${set.weight}kg × ${set.reps} reps</div>`;
+                        });
+                    });
+                }
+                
+                html += '</div>';
+            });
+            
+            historyContainer.innerHTML = html;
+        }
+
+        function editWorkout(index) {
+            const workouts = JSON.parse(localStorage.getItem('workouts') || '[]');
+            const workout = workouts[index];
+            editingWorkoutIndex = index;
+            
+            const config = getConfig();
+            const workoutDay = config.workouts.find(w => w.id === workout.day);
+            
+            const modal = document.getElementById('edit-modal');
+            const form = document.getElementById('edit-form');
+            
+            const date = new Date(workout.date);
+            const dateStr = date.toISOString().slice(0, 16);
+            
+            let html = `
+                <div class="form-group">
+                    <label>Date & Time</label>
+                    <input type="datetime-local" id="edit-date" value="${dateStr}">
+                </div>
+                <div class="form-group">
+                    <label>Workout Day</label>
+                    <select id="edit-day">
+                        ${config.workouts.map(w => `<option value="${w.id}" ${w.id === workout.day ? 'selected' : ''}>${w.name}</option>`).join('')}
+                    </select>
+                </div>
+                <h4 style="margin: 20px 0 10px 0;">Exercises</h4>
+            `;
+            
+            workout.exercises.forEach((ex, exIndex) => {
+                html += `
+                    <div style="background: #f7fafc; padding: 15px; border-radius: 10px; margin-bottom: 15px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                            <strong>${ex.exercise}</strong>
+                            <button class="delete-btn" onclick="removeExerciseFromEdit(${exIndex})">Remove</button>
+                        </div>
+                        ${ex.sets.map((set, setIndex) => `
+                            <div class="set-input" style="margin-bottom: 8px;">
+                                <input type="number" value="${set.weight}" id="edit-weight-${exIndex}-${setIndex}" step="0.25">
+                                <input type="number" value="${set.reps}" id="edit-reps-${exIndex}-${setIndex}">
+                                <span>Set ${setIndex + 1}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            });
+            
+            html += `
+                <button class="btn btn-primary" onclick="saveEditedWorkout()">Save Changes</button>
+                <button class="btn btn-danger" onclick="closeEditModal()">Cancel</button>
+            `;
+            
+            form.innerHTML = html;
+            modal.classList.add('active');
+        }
+
+        function removeExerciseFromEdit(exIndex) {
+            const workouts = JSON.parse(localStorage.getItem('workouts') || '[]');
+            const workout = workouts[editingWorkoutIndex];
+            workout.exercises.splice(exIndex, 1);
+            editWorkout(editingWorkoutIndex);
+        }
+
+        function saveEditedWorkout() {
+            const workouts = JSON.parse(localStorage.getItem('workouts') || '[]');
+            const workout = workouts[editingWorkoutIndex];
+            
+            workout.date = new Date(document.getElementById('edit-date').value).toISOString();
+            workout.day = document.getElementById('edit-day').value;
+            
+            workout.exercises.forEach((ex, exIndex) => {
+                ex.sets.forEach((set, setIndex) => {
+                    const weightInput = document.getElementById(`edit-weight-${exIndex}-${setIndex}`);
+                    const repsInput = document.getElementById(`edit-reps-${exIndex}-${setIndex}`);
+                    if (weightInput && repsInput) {
+                        set.weight = parseFloat(weightInput.value);
+                        set.reps = parseInt(repsInput.value);
+                    }
+                });
+            });
+            
+            localStorage.setItem('workouts', JSON.stringify(workouts));
+            closeEditModal();
+            loadHistory();
+            updateStats();
+            alert('Workout updated successfully!');
+        }
+
+        function closeEditModal() {
+            document.getElementById('edit-modal').classList.remove('active');
+            editingWorkoutIndex = null;
+        }
+        
+        function deleteWorkout(index) {
+            if (confirm('Are you sure you want to delete this workout?')) {
+                let workouts = JSON.parse(localStorage.getItem('workouts') || '[]');
+                workouts.splice(index, 1);
+                localStorage.setItem('workouts', JSON.stringify(workouts));
+                loadHistory();
+                updateStats();
+            }
+        }
+        
+        function clearAllHistory() {
+            if (confirm('Are you sure you want to delete ALL workout history? This cannot be undone!')) {
+                localStorage.removeItem('workouts');
+                loadHistory();
+                updateStats();
+            }
+        }
+        
+        function updateStats() {
+            let workouts = JSON.parse(localStorage.getItem('workouts') || '[]');
+            
+            document.getElementById('total-workouts').textContent = workouts.length;
+            
+            const oneWeekAgo = new Date();
+            oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
+            const thisWeek = workouts.filter(w => new Date(w.date) >= oneWeekAgo).length;
+            document.getElementById('this-week').textContent = thisWeek;
+            
+            const totalSets = workouts.reduce((sum, w) => {
+                return sum + w.exercises.reduce((exSum, ex) => exSum + ex.sets.length, 0);
+            }, 0);
+            document.getElementById('total-sets').textContent = totalSets;
+            
+            const streak = calculateStreak(workouts);
+            document.getElementById('current-streak').textContent = streak;
+        }
+        
+        function calculateStreak(workouts) {
+            if (workouts.length === 0) return 0;
+            
+            workouts.sort((a, b) => new Date(b.date) - new Date(a.date));
+            
+            let streak = 0;
+            let currentDate = new Date();
+            currentDate.setHours(0, 0, 0, 0);
+            
+            const uniqueDates = new Set();
+            workouts.forEach(w => {
+                const date = new Date(w.date);
+                date.setHours(0, 0, 0, 0);
+                uniqueDates.add(date.getTime());
+            });
+            
+            const sortedDates = Array.from(uniqueDates).sort((a, b) => b - a);
+            
+            for (let i = 0; i < sortedDates.length; i++) {
+                const workoutDate = new Date(sortedDates[i]);
+                const daysDiff = Math.floor((currentDate - workoutDate) / (1000 * 60 * 60 * 24));
+                
+                if (daysDiff === streak) {
+                    streak++;
+                } else if (daysDiff > streak) {
+                    break;
+                }
+            }
+            
+            return streak;
+        }
+        
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            document.getElementById(`${tab}-tab`).classList.add('active');
+            
+            if (tab === 'history') {
+                loadHistory();
+            } else if (tab === 'stats') {
+                updateStats();
+            } else if (tab === 'config') {
+                renderWorkoutConfig();
+            }
+        }
+
+        function updateWorkoutName(index, name) {
+            const config = getConfig();
+            config.workouts[index].name = name;
+            saveConfig(config);
+            renderDaySelector();
+        }
+
+        function addExercise(workoutIndex) {
+            const config = getConfig();
+            const nameInput = document.getElementById(`new-ex-name-${workoutIndex}`);
+            const setsInput = document.getElementById(`new-ex-sets-${workoutIndex}`);
+            
+            const name = nameInput.value.trim();
+            const sets = parseInt(setsInput.value) || 3;
+            
+            if (!name) {
+                alert('Please enter an exercise name');
+                return;
+            }
+            
+            config.workouts[workoutIndex].exercises.push({ name, sets });
+            saveConfig(config);
+            renderWorkoutConfig();
+        }
+
+        function editExercise(workoutIndex, exIndex) {
+            const config = getConfig();
+            const exercise = config.workouts[workoutIndex].exercises[exIndex];
+            
+            const newName = prompt('Exercise name:', exercise.name);
+            if (newName === null) return;
+            
+            const newSets = prompt('Number of sets:', exercise.sets);
+            if (newSets === null) return;
+            
+            config.workouts[workoutIndex].exercises[exIndex] = {
+                name: newName.trim(),
+                sets: parseInt(newSets) || 3
+            };
+            
+            saveConfig(config);
+            renderWorkoutConfig();
+        }
+
+        function deleteExercise(workoutIndex, exIndex) {
+            if (confirm('Delete this exercise?')) {
+                const config = getConfig();
+                config.workouts[workoutIndex].exercises.splice(exIndex, 1);
+                saveConfig(config);
+                renderWorkoutConfig();
+            }
+        }
+
+        function addNewWorkoutDay() {
+            const config = getConfig();
+            const name = prompt('Workout day name (e.g., "Day 6: Arms"):');
+            if (!name) return;
+            
+            const newId = 'day' + Date.now();
+            config.workouts.push({
+                id: newId,
+                name: name,
+                exercises: []
+            });
+            
+            saveConfig(config);
+            renderDaySelector();
+            renderWorkoutConfig();
+        }
+
+        function deleteWorkoutDay(index) {
+            if (confirm('Delete this entire workout day? This cannot be undone!')) {
+                const config = getConfig();
+                config.workouts.splice(index, 1);
+                saveConfig(config);
+                renderDaySelector();
+                renderWorkoutConfig();
+            }
+        }
+        
+        function exportData() {
+            const data = {
+                workouts: JSON.parse(localStorage.getItem('workouts') || '[]'),
+                config: getConfig()
+            };
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `workout-data-${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+        
+        function importData() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = 'application/json';
+            input.onchange = (e) => {
+                const file = e.target.files[0];
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    try {
+                        const data = JSON.parse(event.target.result);
+                        if (confirm('This will replace your current data. Continue?')) {
+                            if (data.workouts) {
+                                localStorage.setItem('workouts', JSON.stringify(data.workouts));
+                            }
+                            if (data.config) {
+                                localStorage.setItem('workoutConfig', JSON.stringify(data.config));
+                            }
+                            location.reload();
+                        }
+                    } catch (error) {
+                        alert('Invalid file format');
+                    }
+                };
+                reader.readAsText(file);
+            };
+            input.click();
+        }
+        
+        window.onload = function() {
+            initializeConfig();
+            renderDaySelector();
+            renderWorkoutForms();
+            loadHistory();
+            updateStats();
+        };
+    </script>
+</body>
+</html>
